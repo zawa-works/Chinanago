@@ -11,20 +11,24 @@
   const settingsButton = document.querySelector('#settingsButton');
   const settings = document.querySelector('#settings');
   const changePhoneButton = document.querySelector('#changePhone');
+  const phoneSearch = document.querySelector('#phoneSearch');
+  const phoneYear = document.querySelector('#phoneYear');
+  const selectedPhoneChoice = document.querySelector('#selectedPhoneChoice');
+  const selectedPhoneInfo = document.querySelector('#selectedPhoneInfo');
+  const phoneResults = document.querySelector('#phoneResults');
+  const phoneResultCount = document.querySelector('#phoneResultCount');
+  const phoneMore = document.querySelector('#phoneMore');
   const diameter = document.querySelector('#diameter');
   const length = document.querySelector('#length');
   const diameterValue = document.querySelector('#diameterValue');
   const lengthValue = document.querySelector('#lengthValue');
-  const phoneProfiles = [
-    { id: 'pixel-8a', widthCm: 7.27, heightCm: 15.21 },
-    { id: 'iphone-16', widthCm: 7.16, heightCm: 14.76 },
-    { id: 'galaxy-s24', widthCm: 7.06, heightCm: 14.70 },
-    { id: 'iphone-se-3', widthCm: 6.73, heightCm: 13.84 }
-  ];
+  const phoneProfiles = window.PHONE_PROFILES || [];
+  const defaultPhone = phoneProfiles.find((phone) => phone.name === 'Pixel 8a') || phoneProfiles[0];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const THREE = window.THREE;
   const size = { diameter: diameter.valueAsNumber, length: length.valueAsNumber };
-  let selectedPhone = phoneProfiles[0];
+  let selectedPhone = defaultPhone;
+  let visiblePhoneCount = 24;
   let started = false;
   let graphicsReady = false;
   let renderer;
@@ -35,6 +39,57 @@
 
   function formatCentimeters(value) {
     return `${Number.isInteger(value) ? value : value.toFixed(1)} cm`;
+  }
+
+  function createPhoneOption(phone, checked) {
+    const label = document.createElement('label');
+    label.className = 'deviceOption';
+
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'phone';
+    input.value = phone.id;
+    input.checked = checked;
+
+    const text = document.createElement('span');
+    text.className = 'deviceOptionText';
+    const name = document.createElement('strong');
+    name.textContent = phone.name;
+    const limits = document.createElement('small');
+    limits.textContent = `${phone.year}年 · 長さ MAX ${formatCentimeters(sliderLimit(phone.heightCm))} · 太さ MAX ${formatCentimeters(sliderLimit(phone.widthCm))}`;
+    text.append(name, limits);
+    label.append(input, text);
+    return label;
+  }
+
+  function renderPhoneResults() {
+    const query = phoneSearch.value.trim().toLowerCase();
+    const year = phoneYear.value;
+    const matches = phoneProfiles.filter((phone) => {
+      const matchesYear = !year || String(phone.year) === year;
+      const matchesQuery = !query || `${phone.name} ${phone.year}`.toLowerCase().includes(query);
+      return phone.id !== selectedPhone.id && matchesYear && matchesQuery;
+    });
+
+    phoneResults.replaceChildren(...matches.slice(0, visiblePhoneCount).map((phone) => createPhoneOption(phone, false)));
+    phoneResultCount.textContent = matches.length
+      ? `${matches.length}件の候補${matches.length > visiblePhoneCount ? ` · 残り${matches.length - visiblePhoneCount}件` : ''}`
+      : '該当する機種がありません。';
+    phoneMore.hidden = matches.length <= visiblePhoneCount;
+  }
+
+  function updateSelectedPhone(phone) {
+    selectedPhone = phone;
+    selectedPhoneChoice.replaceChildren(createPhoneOption(phone, true));
+    phoneResults.querySelectorAll('input[name="phone"]').forEach((input) => {
+      input.checked = false;
+    });
+    selectedPhoneInfo.textContent = `選択中: ${phone.name} · ${phone.year}年 · 長さ MAX ${formatCentimeters(sliderLimit(phone.heightCm))} · 太さ MAX ${formatCentimeters(sliderLimit(phone.widthCm))}`;
+  }
+
+  function renderPhonePicker() {
+    updateSelectedPhone(selectedPhone);
+    renderPhoneResults();
   }
 
   function applyPhone(phone) {
@@ -54,9 +109,7 @@
   }
 
   function startApp() {
-    const selectedId = deviceSetup.querySelector('input[name="phone"]:checked').value;
-    const phone = phoneProfiles.find((profile) => profile.id === selectedId) || phoneProfiles[0];
-    applyPhone(phone);
+    applyPhone(selectedPhone);
     deviceSetup.hidden = true;
     started = true;
 
@@ -290,12 +343,36 @@
   }
 
   settingsButton.addEventListener('click', () => showSettings(settings.hidden));
+  phoneSearch.addEventListener('input', () => {
+    visiblePhoneCount = 24;
+    renderPhoneResults();
+  });
+  phoneYear.addEventListener('change', () => {
+    visiblePhoneCount = 24;
+    renderPhoneResults();
+  });
+  phoneResults.addEventListener('change', (event) => {
+    if (event.target.name !== 'phone') return;
+    const phone = phoneProfiles.find((profile) => profile.id === event.target.value);
+    if (phone) {
+      updateSelectedPhone(phone);
+      renderPhoneResults();
+      selectedPhoneChoice.querySelector('input').focus({ preventScroll: true });
+    }
+  });
+  phoneMore.addEventListener('click', () => {
+    visiblePhoneCount += 24;
+    renderPhoneResults();
+  });
   changePhoneButton.addEventListener('click', () => {
     started = false;
     pause();
     showSettings(false);
     controls.hidden = true;
-    deviceSetup.querySelector(`input[name="phone"][value="${selectedPhone.id}"]`).checked = true;
+    phoneSearch.value = '';
+    phoneYear.value = '';
+    visiblePhoneCount = 24;
+    renderPhonePicker();
     deviceSetup.hidden = false;
   });
   diameter.addEventListener('input', updateSize);
@@ -355,6 +432,7 @@
     status.hidden = true;
     schedule();
   });
+  renderPhonePicker();
   applyPhone(selectedPhone);
   schedule();
 })();

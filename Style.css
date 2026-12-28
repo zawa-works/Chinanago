@@ -70,7 +70,7 @@ main:fullscreen {
 
 .deviceSetupCard {
   box-sizing: border-box;
-  width: min(100%, 360px);
+  width: min(100%, 420px);
   padding: clamp(17px, 5vw, 23px);
   border: 1px solid #bdd9ca44;
   border-radius: 20px;
@@ -107,9 +107,120 @@ main:fullscreen {
 .deviceOptions {
   display: grid;
   gap: 7px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.phoneFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 6px 9px;
+}
+
+.phoneSearchLabel,
+.phoneYearLabel {
+  color: #e7f3ef;
+  font-size: 12px;
+}
+
+.phoneSearchLabel {
+  grid-column: 1;
+}
+
+.phoneYearLabel {
+  grid-column: 2;
+}
+
+.phoneSearch,
+.phoneYear {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid #bdd9ca52;
+  border-radius: 10px;
+  color: #eef8f4;
+  background: #102832;
+  font: 14px system-ui, sans-serif;
+}
+
+.phoneSearch::placeholder {
+  color: #90aaa5;
+}
+
+.phoneSearch:focus-visible,
+.phoneYear:focus-visible {
+  outline: 2px solid #bbecda;
+  outline-offset: 2px;
+}
+
+.selectedPhoneInfo {
+  margin: 10px 0 5px;
+  padding: 0;
+  color: #bbecda;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+#selectedPhoneChoice {
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #bdd9ca2b;
+}
+
+.phoneResults {
+  display: grid;
+  gap: 6px;
+  max-height: min(28dvh, 220px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 2px 0;
+  scrollbar-color: #6d9f94 #102832;
+  scrollbar-width: thin;
+}
+
+.phoneResultCount {
+  margin: 5px 0 0;
+  padding: 0;
+  color: #a9c2bc;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.phoneMore {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #bdd9ca32;
+  border-radius: 9px;
+  color: #bbecda;
+  background: #102832;
+  font: 500 12px system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.phoneMore:hover {
+  background: #193b40;
+}
+
+.phoneSource {
+  margin: 7px 0 0;
+  padding: 0;
+  color: #9eb9b2;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.phoneSource a {
+  color: #bbecda;
+  text-underline-offset: 2px;
 }
 
 .deviceOptions legend {
@@ -166,6 +277,7 @@ main:fullscreen {
   color: #b8cfca;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
 
 .startApp {
