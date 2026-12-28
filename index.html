@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#082c39">
+  <title>チンアナゴ</title>
+  <link rel="stylesheet" href="Style.css">
+  <script defer src="Three.js"></script>
+  <script defer src="Eel.js"></script>
+  <script defer src="Seaweed.js"></script>
+  <script defer src="App.js"></script>
+</head>
+<body>
+  <main>
+    <canvas id="aquarium" role="img" aria-label="1匹のチンアナゴが画面の下から伸びて、足元の海藻と一緒に水中でゆっくり揺れています。"></canvas>
+    <div id="controls" class="controls" hidden>
+      <div class="toolbar" role="group" aria-label="表示の操作">
+        <button id="fullscreen" type="button" aria-label="全画面表示" title="全画面表示" aria-pressed="false" hidden>
+          <span class="fullscreenIcon" aria-hidden="true"></span>
+        </button>
+        <button id="settingsButton" type="button" aria-label="設定" title="設定" aria-expanded="false" aria-controls="settings">
+          <span class="settingsIcon" aria-hidden="true">⚙︎</span>
+        </button>
+      </div>
+      <section id="settings" class="settings" aria-label="チンアナゴのサイズ" hidden>
+        <div class="slider">
+          <label for="diameter">太さ</label>
+          <output id="diameterValue" for="diameter">5 cm</output>
+          <input id="diameter" type="range" min="2" max="7" step=".1" value="5">
+        </div>
+        <div class="slider">
+          <label for="length">長さ</label>
+          <output id="lengthValue" for="length">15 cm</output>
+          <input id="length" type="range" min="10" max="20" step=".1" value="15">
+        </div>
+      </section>
+    </div>
+    <p id="status" role="status" hidden>3D表示にはWebGL対応のブラウザーが必要です。</p>
+    <noscript><p>3D表示にはJavaScriptを有効にしてください。</p></noscript>
+  </main>
+</body>
+</html>
