@@ -255,7 +255,6 @@
   let needsResize = true;
   let request = 0;
   let contextLost = false;
-  let compact = false;
   const renderSize = new THREE.Vector2();
 
   function resize() {
@@ -269,13 +268,10 @@
     if (renderer.getPixelRatio() !== pixelRatio.value) renderer.setPixelRatio(pixelRatio.value);
     if (renderSize.x !== width || renderSize.y !== height) renderer.setSize(width, height, false);
 
-    compact = aspect.value < 1;
-    const widthToFit = compact
-      ? Math.max(selectedPhone.widthCm, size.diameter + 1.7)
-      : Math.max(selectedPhone.heightCm, size.length + .6);
-    const heightToFit = compact
-      ? Math.max(selectedPhone.heightCm, size.length + .35)
-      : Math.max(selectedPhone.widthCm, size.diameter + 2);
+    const compact = aspect.value < 1;
+    // Fit the full slider range so changing either dimension never changes the zoom.
+    const widthToFit = compact ? selectedPhone.widthCm + .35 : selectedPhone.heightCm + .6;
+    const heightToFit = compact ? selectedPhone.heightCm + .35 : selectedPhone.widthCm + 2;
     const viewHeight = Math.max(heightToFit, widthToFit / aspect.value);
     const halfWidth = viewHeight * aspect.value / 2;
     const center = compact ? 0 : .2;
@@ -300,7 +296,7 @@
     if (timestamp - previousRender >= interval) {
       if (needsResize && !resize()) return;
       time.value = elapsed;
-      eel.pose(elapsed, compact);
+      eel.pose();
       seaweed.pose(elapsed);
       renderer.render(scene, camera);
       previousRender = timestamp;
@@ -339,7 +335,7 @@
     size.length = length.valueAsNumber;
     diameterValue.value = formatCentimeters(size.diameter);
     lengthValue.value = formatCentimeters(size.length);
-    queueResize();
+    schedule();
   }
 
   settingsButton.addEventListener('click', () => showSettings(settings.hidden));
