@@ -128,10 +128,17 @@ main:fullscreen {
 
 .phoneSearchLabel {
   grid-column: 1;
+  grid-row: 1;
 }
 
 .phoneYearLabel {
   grid-column: 2;
+  grid-row: 1;
+}
+
+.phoneSearch {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .phoneSearch,
@@ -146,6 +153,11 @@ main:fullscreen {
   color: #eef8f4;
   background: #102832;
   font: 14px system-ui, sans-serif;
+}
+
+.phoneYear {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .phoneSearch::placeholder {
