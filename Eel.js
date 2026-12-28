@@ -194,47 +194,21 @@ window.createGardenEel = function createGardenEel(THREE, size) {
   const cosines = Array.from({ length: stride }, (_, side) => Math.cos((side / sides - .5) * tau));
   const sines = Array.from({ length: stride }, (_, side) => Math.sin((side / sides - .5) * tau));
   const eyeRing = Math.round(rings * .921);
-  const sway = .8;
 
-  function pose(time, compact = false) {
+  function pose() {
     // One scene unit represents one centimeter.
     const { length, diameter } = size;
     const bodyRadius = diameter / 2;
     const widthScale = diameter / 5;
     const lengthScale = length / 15;
     const eyeScale = Math.min(widthScale, lengthScale * 1.2);
-    // Short, wide bodies need a gentler bend so the inside of the curve can keep its shape.
-    const bend = sway * Math.min(1, lengthScale / widthScale);
-    const lateral = sway * .62 * Math.min(1, lengthScale * lengthScale / widthScale);
     center.set(0, 0, 0);
     for (let ring = 0; ring <= rings; ring++) {
       const along = ring / rings;
-      const flex = Math.sin(along * Math.PI * .5);
-      const forwardAngle = flex * (bend * .14 * Math.sin(along * 4.7 - time * .8 + .5) - .045);
-      if (compact) {
-        // Travel along the screen with a short lateral wave, keeping the base in place.
-        const phase = along * 10.6 - time * 1.38 - .95;
-        const flexSlope = Math.cos(along * Math.PI * .5) * Math.PI * .5;
-        const x = lateral / length * (flexSlope * Math.sin(phase) + flex * 10.6 * Math.cos(phase));
-        const z = Math.sin(forwardAngle) * .62;
-        tangent.set(x, Math.sqrt(1 - x * x - z * z), z);
-      } else {
-        const acrossAngle = flex * (
-          .05 + .18 * along ** 4 +
-          bend * (.37 * Math.sin(along * 7.2 - time * 1.19 - 1.3) + .12 * Math.sin(time * .71 + .08))
-        );
-        tangent.set(
-          Math.sin(acrossAngle) * Math.cos(forwardAngle),
-          Math.cos(acrossAngle) * Math.cos(forwardAngle),
-          Math.sin(forwardAngle)
-        );
-      }
+      tangent.set(0, 1, 0);
       if (ring) center.addScaledVector(tangent, length / rings);
-      across.set(tangent.y, -tangent.x, 0).normalize();
-      front.crossVectors(across, tangent);
-      const turn = flex * (.40 + sway * .27 * Math.sin(time * .72 + along * 1.9));
-      across.applyAxisAngle(tangent, turn);
-      front.crossVectors(across, tangent);
+      across.set(1, 0, 0);
+      front.set(0, 0, 1);
 
       const head = Math.exp(-((along - .925) ** 2) / .008);
       const taper = .87 + .13 * Math.sin(Math.min(along / .8, 1) * Math.PI * .5);
