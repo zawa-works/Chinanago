@@ -28,10 +28,9 @@ main {
 
 @media (min-width: 600px), (orientation: landscape), (hover: hover) and (pointer: fine) {
   main {
-    width: min(94vw, 430px, 43.4vh);
-    width: min(94vw, 430px, 43.4dvh);
+    width: min(94vw, 430px, var(--phone-max-width, 43.4dvh));
     height: auto;
-    aspect-ratio: 9 / 19.5;
+    aspect-ratio: var(--phone-aspect, 9 / 19.5);
     border-radius: clamp(12px, 3vh, 26px);
     box-shadow: 0 0 0 1px #abcdd124, 0 18px 64px #0008;
   }
@@ -54,6 +53,141 @@ main:fullscreen {
   height: 100%;
   border-radius: 0;
   box-shadow: none;
+}
+
+.deviceSetup:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: linear-gradient(155deg, #0b222bea, #07151eea);
+  color: #ebf8f2;
+}
+
+.deviceSetupCard {
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  padding: clamp(17px, 5vw, 23px);
+  border: 1px solid #bdd9ca44;
+  border-radius: 20px;
+  background: #0b202bf2;
+  box-shadow: 0 14px 40px #0004;
+}
+
+.setupEyebrow {
+  margin: 0 0 6px;
+  padding: 0;
+  color: #9fcebd;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-align: left;
+}
+
+.deviceSetup h1 {
+  margin: 0;
+  color: #f2faf7;
+  font-size: clamp(22px, 6vw, 27px);
+  font-weight: 650;
+  letter-spacing: .01em;
+}
+
+.setupDescription {
+  margin: 8px 0 16px;
+  padding: 0;
+  color: #c0d5d2;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.deviceOptions {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.deviceOptions legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #e7f3ef;
+  font-size: 13px;
+}
+
+.deviceOption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 53px;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border: 1px solid #bdd9ca32;
+  border-radius: 12px;
+  background: #102832;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+.deviceOption:has(input:checked) {
+  border-color: #a9d6bf;
+  background: #193b40;
+}
+
+.deviceOption:has(input:focus-visible) {
+  outline: 2px solid #bbecda;
+  outline-offset: 3px;
+}
+
+.deviceOption input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 0 10px 0 0;
+  accent-color: #a9d6bf;
+}
+
+.deviceOptionText {
+  display: grid;
+  gap: 2px;
+}
+
+.deviceOptionText strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.deviceOptionText small {
+  color: #b8cfca;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.startApp {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 12px;
+  color: #08252a;
+  background: #a9d6bf;
+  font: 600 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.startApp:hover {
+  background: #c1e5d1;
+}
+
+.deviceSetup :focus-visible {
+  outline: 2px solid #bbecda;
+  outline-offset: 3px;
 }
 
 .controls:not([hidden]) {
@@ -154,6 +288,20 @@ main:fullscreen {
   margin: 0;
   accent-color: #a9d6bf;
   cursor: pointer;
+}
+
+.changePhone {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  color: #b9dfd0;
+  background: transparent;
+  font: 500 13px/1.3 system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 p {

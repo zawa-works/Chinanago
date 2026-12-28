@@ -14,6 +14,33 @@
 <body>
   <main>
     <canvas id="aquarium" role="img" aria-label="1匹のチンアナゴが画面の下から伸びて、足元の海藻と一緒に水中でゆっくり揺れています。"></canvas>
+    <section id="deviceSetup" class="deviceSetup" aria-labelledby="deviceTitle">
+      <div class="deviceSetupCard">
+        <p class="setupEyebrow">表示サイズの設定</p>
+        <h1 id="deviceTitle">スマホを選ぶ</h1>
+        <p class="setupDescription">スマホ本体の縦の長さをチンアナゴの長さ、横幅を太さの上限にします。</p>
+        <fieldset class="deviceOptions">
+          <legend>お使いのスマホ</legend>
+          <label class="deviceOption">
+            <input type="radio" name="phone" value="pixel-8a" checked>
+            <span class="deviceOptionText"><strong>Pixel 8a</strong><small>長さ MAX 15.2 cm · 太さ MAX 7.2 cm</small></span>
+          </label>
+          <label class="deviceOption">
+            <input type="radio" name="phone" value="iphone-16">
+            <span class="deviceOptionText"><strong>iPhone 16</strong><small>長さ MAX 14.7 cm · 太さ MAX 7.1 cm</small></span>
+          </label>
+          <label class="deviceOption">
+            <input type="radio" name="phone" value="galaxy-s24">
+            <span class="deviceOptionText"><strong>Galaxy S24</strong><small>長さ MAX 14.7 cm · 太さ MAX 7.0 cm</small></span>
+          </label>
+          <label class="deviceOption">
+            <input type="radio" name="phone" value="iphone-se-3">
+            <span class="deviceOptionText"><strong>iPhone SE（第3世代）</strong><small>長さ MAX 13.8 cm · 太さ MAX 6.7 cm</small></span>
+          </label>
+        </fieldset>
+        <button id="startApp" class="startApp" type="button">このスマホで始める</button>
+      </div>
+    </section>
     <div id="controls" class="controls" hidden>
       <div class="toolbar" role="group" aria-label="表示の操作">
         <button id="fullscreen" type="button" aria-label="全画面表示" title="全画面表示" aria-pressed="false" hidden>
@@ -34,6 +61,7 @@
           <output id="lengthValue" for="length">15 cm</output>
           <input id="length" type="range" min="10" max="20" step=".1" value="15">
         </div>
+        <button id="changePhone" class="changePhone" type="button">スマホの種類を変更</button>
       </section>
     </div>
     <p id="status" role="status" hidden>3D表示にはWebGL対応のブラウザーが必要です。</p>

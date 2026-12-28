@@ -4,27 +4,83 @@
   const canvas = document.querySelector('#aquarium');
   const stage = canvas.parentElement;
   const status = document.querySelector('#status');
+  const deviceSetup = document.querySelector('#deviceSetup');
+  const startAppButton = document.querySelector('#startApp');
   const controls = document.querySelector('#controls');
   const fullscreenButton = document.querySelector('#fullscreen');
   const settingsButton = document.querySelector('#settingsButton');
   const settings = document.querySelector('#settings');
+  const changePhoneButton = document.querySelector('#changePhone');
   const diameter = document.querySelector('#diameter');
   const length = document.querySelector('#length');
   const diameterValue = document.querySelector('#diameterValue');
   const lengthValue = document.querySelector('#lengthValue');
-  const portraitPhone = matchMedia('(max-width: 599px) and (orientation: portrait) and (pointer: coarse)');
+  const phoneProfiles = [
+    { id: 'pixel-8a', widthCm: 7.27, heightCm: 15.21 },
+    { id: 'iphone-16', widthCm: 7.16, heightCm: 14.76 },
+    { id: 'galaxy-s24', widthCm: 7.06, heightCm: 14.70 },
+    { id: 'iphone-se-3', widthCm: 6.73, heightCm: 13.84 }
+  ];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const THREE = window.THREE;
+  const size = { diameter: diameter.valueAsNumber, length: length.valueAsNumber };
+  let selectedPhone = phoneProfiles[0];
+  let started = false;
+  let graphicsReady = false;
   let renderer;
+
+  function sliderLimit(centimeters) {
+    return Math.floor(centimeters * 10 + 1e-6) / 10;
+  }
+
+  function formatCentimeters(value) {
+    return `${Number.isInteger(value) ? value : value.toFixed(1)} cm`;
+  }
+
+  function applyPhone(phone) {
+    selectedPhone = phone;
+    const phoneAspect = phone.widthCm / phone.heightCm;
+    stage.style.setProperty('--phone-aspect', `${phone.widthCm} / ${phone.heightCm}`);
+    stage.style.setProperty('--phone-max-width', `calc(${phoneAspect.toFixed(5)} * 94dvh)`);
+
+    diameter.max = String(sliderLimit(phone.widthCm));
+    length.max = String(sliderLimit(phone.heightCm));
+    size.diameter = Math.min(size.diameter, Number(diameter.max));
+    size.length = Math.min(size.length, Number(length.max));
+    diameter.value = String(size.diameter);
+    length.value = String(size.length);
+    diameterValue.value = formatCentimeters(size.diameter);
+    lengthValue.value = formatCentimeters(size.length);
+  }
+
+  function startApp() {
+    const selectedId = deviceSetup.querySelector('input[name="phone"]:checked').value;
+    const phone = phoneProfiles.find((profile) => profile.id === selectedId) || phoneProfiles[0];
+    applyPhone(phone);
+    deviceSetup.hidden = true;
+    started = true;
+
+    if (!graphicsReady) {
+      status.hidden = false;
+      return;
+    }
+
+    controls.hidden = false;
+    status.hidden = true;
+    queueResize();
+  }
+
+  startAppButton.addEventListener('click', startApp);
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
   } catch {
     canvas.hidden = true;
-    status.hidden = false;
+    status.textContent = '3D表示にはWebGL対応のブラウザーが必要です。';
     return;
   }
 
+  graphicsReady = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
 
@@ -124,7 +180,6 @@
   plankton.frustumCulled = false;
   scene.add(plankton);
 
-  const size = { diameter: diameter.valueAsNumber, length: length.valueAsNumber };
   const eel = window.createGardenEel(THREE, size);
   const seaweed = window.createSeaweed(THREE);
   scene.add(eel.group, seaweed.mesh);
@@ -150,9 +205,6 @@
   let compact = false;
   const renderSize = new THREE.Vector2();
 
-  // Pixel 8a's short side is 1080 physical pixels at 430 pixels per inch.
-  const pixel8aWidthCm = 1080 / 430 * 2.54;
-
   function resize() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -164,13 +216,13 @@
     if (renderer.getPixelRatio() !== pixelRatio.value) renderer.setPixelRatio(pixelRatio.value);
     if (renderSize.x !== width || renderSize.y !== height) renderer.setSize(width, height, false);
 
-    compact = portraitPhone.matches;
+    compact = aspect.value < 1;
     const widthToFit = compact
-      ? Math.max(6.7, size.diameter + 1.7)
-      : Math.max(10.2, size.diameter + size.length * .28 + .2);
+      ? Math.max(selectedPhone.widthCm, size.diameter + 1.7)
+      : Math.max(selectedPhone.heightCm, size.length + .6);
     const heightToFit = compact
-      ? Math.max(15.35, size.length + .35, height * pixel8aWidthCm / (screen.width || width))
-      : Math.max(20.5, size.length + .6);
+      ? Math.max(selectedPhone.heightCm, size.length + .35)
+      : Math.max(selectedPhone.widthCm, size.diameter + 2);
     const viewHeight = Math.max(heightToFit, widthToFit / aspect.value);
     const halfWidth = viewHeight * aspect.value / 2;
     const center = compact ? 0 : .2;
@@ -186,7 +238,7 @@
 
   function render(timestamp) {
     request = 0;
-    if (contextLost || document.hidden) return;
+    if (!started || contextLost || document.hidden) return;
     if (!reducedMotion.matches) {
       if (previousTick !== null) elapsed += Math.min(timestamp - previousTick, 100) / 1000;
       previousTick = timestamp;
@@ -208,7 +260,7 @@
   }
 
   function schedule() {
-    if (!request && !contextLost && !document.hidden) request = requestAnimationFrame(render);
+    if (started && !request && !contextLost && !document.hidden) request = requestAnimationFrame(render);
   }
 
   function pause() {
@@ -223,7 +275,6 @@
   }
 
   addEventListener('resize', queueResize);
-  portraitPhone.addEventListener('change', queueResize);
 
   function showSettings(open) {
     settings.hidden = !open;
@@ -233,13 +284,20 @@
   function updateSize() {
     size.diameter = diameter.valueAsNumber;
     size.length = length.valueAsNumber;
-    diameterValue.value = `${size.diameter} cm`;
-    lengthValue.value = `${size.length} cm`;
+    diameterValue.value = formatCentimeters(size.diameter);
+    lengthValue.value = formatCentimeters(size.length);
     queueResize();
   }
 
-  controls.hidden = false;
   settingsButton.addEventListener('click', () => showSettings(settings.hidden));
+  changePhoneButton.addEventListener('click', () => {
+    started = false;
+    pause();
+    showSettings(false);
+    controls.hidden = true;
+    deviceSetup.querySelector(`input[name="phone"][value="${selectedPhone.id}"]`).checked = true;
+    deviceSetup.hidden = false;
+  });
   diameter.addEventListener('input', updateSize);
   length.addEventListener('input', updateSize);
   document.addEventListener('click', (event) => {
@@ -297,5 +355,6 @@
     status.hidden = true;
     schedule();
   });
+  applyPhone(selectedPhone);
   schedule();
 })();
