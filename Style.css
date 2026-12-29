@@ -196,6 +196,10 @@ main:fullscreen {
   scrollbar-width: thin;
 }
 
+.deviceSetupCard:has(.motionNotice:not([hidden])) .phoneResults {
+  max-height: clamp(72px, 16dvh, 150px);
+}
+
 .phoneResultCount {
   margin: 5px 0 0;
   padding: 0;
