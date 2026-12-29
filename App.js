@@ -371,22 +371,20 @@
       // Copy in the same frame, before the browser clears the WebGL drawing buffer.
       renderScene();
       context.drawImage(canvas, 0, 0);
-      context.font = `600 ${15 * scale}px system-ui, sans-serif`;
+      const fontSize = Math.min(image.width * .082, 42 * scale);
+      const textWidth = image.width - 24 * scale;
+      context.font = `700 ${fontSize}px system-ui, sans-serif`;
+      const fittedFontSize = fontSize * Math.min(1, textWidth / context.measureText(label).width);
+      context.font = `700 ${fittedFontSize}px system-ui, sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
 
-      const margin = 14 * scale;
-      const padding = 14 * scale;
-      const badgeHeight = 38 * scale;
-      const badgeWidth = Math.min(context.measureText(label).width + 2 * padding, image.width - 2 * margin);
-      const left = (image.width - badgeWidth) / 2;
-      const top = image.height - margin - badgeHeight;
+      const bandHeight = Math.ceil(fontSize * 1.9);
+      const top = image.height - bandHeight;
       context.fillStyle = '#0a202bf5';
-      context.beginPath();
-      context.roundRect(left, top, badgeWidth, badgeHeight, 12 * scale);
-      context.fill();
+      context.fillRect(0, top, image.width, bandHeight);
       context.fillStyle = '#ebf8f2';
-      context.fillText(label, image.width / 2, top + badgeHeight / 2, badgeWidth - 2 * padding);
+      context.fillText(label, image.width / 2, top + bandHeight / 2);
 
       image.toBlob((blob) => {
         if (!blob) {
