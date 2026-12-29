@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#082c39">
   <title>チンアナゴ</title>
-  <link rel="stylesheet" href="Style.css?v=image-save">
+  <link rel="stylesheet" href="Style.css?v=motion-at-start">
   <script defer src="Three.js"></script>
   <script defer src="DepthSpine.js?v=both-axes"></script>
   <script defer src="Eel.js?v=both-axes"></script>
   <script defer src="Seaweed.js"></script>
   <script defer src="PhoneCatalog.js"></script>
-  <script defer src="App.js?v=both-axes"></script>
+  <script defer src="App.js?v=motion-at-start"></script>
 </head>
 <body>
   <main>
@@ -44,7 +44,8 @@
           <button id="phoneMore" class="phoneMore" type="button" hidden>次の機種を表示</button>
         </fieldset>
         <p class="phoneSource">2021年以降の日本向け販売機種を収録。<a href="https://ke-tai.kacashi.info/year/index.html" target="_blank" rel="noreferrer">機種一覧の参考</a></p>
-        <button id="startApp" class="startApp" type="button">このスマホで始める</button>
+        <p id="motionNotice" class="motionNotice" role="status" hidden></p>
+        <button id="startApp" class="startApp" type="button" aria-describedby="motionNotice">このスマホで始める</button>
       </div>
     </section>
     <div id="controls" class="controls" hidden>

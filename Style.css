@@ -305,6 +305,17 @@ main:fullscreen {
   touch-action: manipulation;
 }
 
+.motionNotice {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #23464b;
+  color: #e4f4ef;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+
 .startApp:hover {
   background: #c1e5d1;
 }

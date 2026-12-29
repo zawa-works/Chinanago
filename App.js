@@ -5,6 +5,7 @@
   const stage = canvas.parentElement;
   const status = document.querySelector('#status');
   const deviceSetup = document.querySelector('#deviceSetup');
+  const motionNotice = document.querySelector('#motionNotice');
   const startAppButton = document.querySelector('#startApp');
   const controls = document.querySelector('#controls');
   const saveImageButton = document.querySelector('#saveImage');
@@ -27,13 +28,40 @@
   const phoneProfiles = window.PHONE_PROFILES || [];
   const defaultPhone = phoneProfiles.find((phone) => phone.name === 'Pixel 8a') || phoneProfiles[0];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionApi = window.isSecureContext ? window.DeviceMotionEvent : null;
+  const asksForMotionPermission = typeof motionApi?.requestPermission === 'function';
+  const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const mobileBrowser = appleMobile || /Android/i.test(navigator.userAgent);
   const THREE = window.THREE;
   const size = { diameter: diameter.valueAsNumber, length: length.valueAsNumber };
   let selectedPhone = defaultPhone;
   let visiblePhoneCount = 24;
   let started = false;
   let graphicsReady = false;
+  let motionListening = false;
+  let motionPermissionPending = false;
+  let motionSampleReceived = false;
+  let motionTimer = 0;
+  let motionProblem = '';
   let renderer;
+
+  function updateMotionNotice() {
+    let message = motionProblem;
+    if (!message && !motionApi) {
+      message = 'このブラウザーでは動作センサーを使えません。水槽は表示できます。';
+      if (appleMobile) message += ' iPhoneではSafariで開いてください。';
+    } else if (!message && reducedMotion.matches) {
+      message = '端末で「動きを減らす」設定が有効な間は、スマホを振っても揺れません。';
+    } else if (!message && appleMobile && !motionListening) {
+      message = 'iPhoneではSafariで開き、開始時に動作センサーの許可が表示されたら「許可」を選んでください。';
+    } else if (!message && asksForMotionPermission && !motionListening) {
+      message = '開始時に動作センサーの許可が表示されたら「許可」を選んでください。';
+    }
+    motionNotice.textContent = message;
+    motionNotice.hidden = !message;
+  }
+
+  updateMotionNotice();
 
   function sliderLimit(centimeters) {
     return Math.floor(centimeters * 10 + 1e-6) / 10;
@@ -122,6 +150,8 @@
 
     controls.hidden = false;
     status.hidden = true;
+    // Safari must receive the request directly from this trusted button click.
+    enableMotion();
     queueResize();
   }
 
@@ -275,7 +305,19 @@
 
   function handleMotion(event) {
     if (!started || contextLost || document.hidden || reducedMotion.matches) return;
+    const { acceleration, accelerationIncludingGravity } = event;
     const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
+    const lateral = screenHorizontal(acceleration, angle);
+    const lateralWithGravity = screenHorizontal(accelerationIncludingGravity, angle);
+    const depth = acceleration?.z;
+    const depthWithGravity = accelerationIncludingGravity?.z;
+    if (![lateral, lateralWithGravity, depth, depthWithGravity].some(Number.isFinite)) return;
+
+    if (!motionSampleReceived) {
+      motionSampleReceived = true;
+      clearTimeout(motionTimer);
+      setMotionProblem('');
+    }
     const now = performance.now();
     const sampleGap = now - lastMotionAt;
     if (angle !== motionAngle || sampleGap > 250) {
@@ -283,11 +325,10 @@
     }
     motionAngle = angle;
 
-    const { acceleration, accelerationIncludingGravity } = event;
     const follow = 1 - Math.exp(-sampleGap / 450);
-    readMotionAxis(lateralMotion, screenHorizontal(acceleration, angle), screenHorizontal(accelerationIncludingGravity, angle), follow);
+    readMotionAxis(lateralMotion, lateral, lateralWithGravity, follow);
     // The Z axis is perpendicular to the screen in portrait and landscape.
-    readMotionAxis(depthMotion, acceleration?.z, accelerationIncludingGravity?.z, follow);
+    readMotionAxis(depthMotion, depth, depthWithGravity, follow);
     lastMotionAt = now;
   }
 
@@ -324,25 +365,58 @@
     }
   }
 
-  if (typeof window.DeviceMotionEvent?.requestPermission === 'function') {
-    enableMotionButton.hidden = false;
-    enableMotionButton.addEventListener('click', async () => {
-      try {
-        if (await window.DeviceMotionEvent.requestPermission() === 'granted') {
-          addEventListener('devicemotion', handleMotion);
-          enableMotionButton.hidden = true;
-          status.hidden = true;
-          return;
-        }
-      } catch {
-        // The scene remains usable if the browser cannot grant sensor access.
-      }
-      status.textContent = 'スマホを振って遊ぶには、ブラウザーで動作センサーへのアクセスを許可してください。';
+  function setMotionProblem(message) {
+    if (motionProblem && status.textContent === motionProblem) status.hidden = true;
+    motionProblem = message;
+    updateMotionNotice();
+    if (started && !contextLost && message) {
+      status.textContent = message;
       status.hidden = false;
-    });
-  } else if ('DeviceMotionEvent' in window) {
-    addEventListener('devicemotion', handleMotion);
+    }
   }
+
+  function checkMotionSamples() {
+    clearTimeout(motionTimer);
+    if (!mobileBrowser || !motionListening || motionSampleReceived || !started || document.hidden || reducedMotion.matches) return;
+    motionTimer = setTimeout(() => {
+      const hint = appleMobile ? ' Safariで開き、動作センサーを許可してください。' : ' ブラウザーのセンサー設定を確認してください。';
+      setMotionProblem('動作センサーのデータを受け取れません。' + hint);
+    }, 3500);
+  }
+
+  async function enableMotion() {
+    if (!motionApi || motionPermissionPending) return;
+    if (motionListening) {
+      checkMotionSamples();
+      return;
+    }
+
+    if (asksForMotionPermission) {
+      motionPermissionPending = true;
+      let granted = false;
+      try {
+        granted = await motionApi.requestPermission() === 'granted';
+      } catch {
+        // Some embedded browsers reject the request without showing a prompt.
+      } finally {
+        motionPermissionPending = false;
+      }
+      if (!granted) {
+        enableMotionButton.hidden = false;
+        const hint = appleMobile ? ' アプリ内で開いている場合はSafariで開き直してください。' : '';
+        setMotionProblem('揺れを使うには、動作センサーへのアクセスを許可してください。' + hint);
+        return;
+      }
+    }
+
+    motionListening = true;
+    enableMotionButton.hidden = true;
+    setMotionProblem('');
+    addEventListener('devicemotion', handleMotion);
+    checkMotionSamples();
+  }
+
+  enableMotionButton.addEventListener('click', enableMotion);
 
   function resize() {
     const width = canvas.clientWidth;
@@ -411,6 +485,7 @@
 
   function pause() {
     cancelAnimationFrame(request);
+    clearTimeout(motionTimer);
     request = 0;
     previousTick = null;
     lastMotionAt = -Infinity;
@@ -577,10 +652,15 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
-    else schedule();
+    else {
+      checkMotionSamples();
+      schedule();
+    }
   });
   reducedMotion.addEventListener('change', () => {
     pause();
+    updateMotionNotice();
+    checkMotionSamples();
     schedule();
   });
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -594,6 +674,7 @@
     contextLost = false;
     needsResize = true;
     status.hidden = true;
+    checkMotionSamples();
     schedule();
   });
   renderPhonePicker();
