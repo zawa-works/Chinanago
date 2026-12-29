@@ -195,19 +195,19 @@ window.createGardenEel = function createGardenEel(THREE, size) {
   const sines = Array.from({ length: stride }, (_, side) => Math.sin((side / sides - .5) * tau));
   const eyeRing = Math.round(rings * .921);
 
-  function pose() {
+  function pose(bend = 0) {
     // One scene unit represents one centimeter.
     const { length, diameter } = size;
     const bodyRadius = diameter / 2;
     const widthScale = diameter / 5;
     const lengthScale = length / 15;
     const eyeScale = Math.min(widthScale, lengthScale * 1.2);
-    center.set(0, 0, 0);
+    tangent.set(0, 1, 0);
+    across.set(1, 0, 0);
     for (let ring = 0; ring <= rings; ring++) {
       const along = ring / rings;
-      tangent.set(0, 1, 0);
-      if (ring) center.addScaledVector(tangent, length / rings);
-      across.set(1, 0, 0);
+      // Keep each ring at its original height, with zero displacement at the base.
+      center.set(bend * along ** 4, length * along, 0);
       front.set(0, 0, 1);
 
       const head = Math.exp(-((along - .925) ** 2) / .008);

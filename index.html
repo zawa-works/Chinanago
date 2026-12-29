@@ -7,14 +7,14 @@
   <title>チンアナゴ</title>
   <link rel="stylesheet" href="Style.css?v=image-save">
   <script defer src="Three.js"></script>
-  <script defer src="Eel.js?v=eel-still-20261228-2"></script>
+  <script defer src="Eel.js?v=shake-motion"></script>
   <script defer src="Seaweed.js"></script>
   <script defer src="PhoneCatalog.js"></script>
-  <script defer src="App.js?v=full-width-caption"></script>
+  <script defer src="App.js?v=shake-motion"></script>
 </head>
 <body>
   <main>
-    <canvas id="aquarium" role="img" aria-label="まっすぐ立つチンアナゴの足元で、海藻が水中でゆっくり揺れています。"></canvas>
+    <canvas id="aquarium" role="img" aria-label="根元を固定したチンアナゴと、ゆっくり揺れる海藻。スマホを左右に振るとチンアナゴがしなります。"></canvas>
     <section id="deviceSetup" class="deviceSetup" aria-labelledby="deviceTitle">
       <div class="deviceSetupCard">
         <p class="setupEyebrow">表示サイズの設定</p>
@@ -67,6 +67,7 @@
           <output id="lengthValue" for="length">15 cm</output>
           <input id="length" type="range" min="10" max="20" step=".1" value="15">
         </div>
+        <button id="enableMotion" class="changePhone" type="button" hidden>スマホの動きへのアクセスを許可</button>
         <button id="changePhone" class="changePhone" type="button">スマホの種類を変更</button>
       </section>
     </div>
