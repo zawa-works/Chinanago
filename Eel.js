@@ -194,9 +194,9 @@ window.createGardenEel = function createGardenEel(THREE, size) {
   const cosines = Array.from({ length: stride }, (_, side) => Math.cos((side / sides - .5) * tau));
   const sines = Array.from({ length: stride }, (_, side) => Math.sin((side / sides - .5) * tau));
   const eyeRing = Math.round(rings * .921);
-  const depthAngle = window.gardenEelDepthAngle;
+  const bendAngle = window.gardenEelBendAngle;
 
-  function pose(lateralBend, [lowerBend, middleBend, tipBend], sideLimit) {
+  function pose(lateralBends, depthBends, sideLimit) {
     // One scene unit represents one centimeter.
     const { length, diameter } = size;
     const bodyRadius = diameter / 2;
@@ -204,19 +204,16 @@ window.createGardenEel = function createGardenEel(THREE, size) {
     const lengthScale = length / 15;
     const eyeScale = Math.min(widthScale, lengthScale * 1.2);
     const step = length / rings;
-    let previousAngle = 0;
+    let previousLateralAngle = 0;
+    let previousDepthAngle = 0;
+    let unboundedX = 0;
+    let centerX = 0;
     let centerY = 0;
     let centerZ = 0;
-    across.set(1, 0, 0);
     for (let ring = 0; ring <= rings; ring++) {
       const along = ring / rings;
-      const angle = depthAngle(along, lowerBend, middleBend, tipBend);
-      if (ring) {
-        const segmentAngle = (previousAngle + angle) / 2;
-        centerY += Math.cos(segmentAngle) * step;
-        centerZ += Math.sin(segmentAngle) * step;
-      }
-      previousAngle = angle;
+      const lateralAngle = bendAngle(along, ...lateralBends);
+      const depthAngle = bendAngle(along, ...depthBends);
       const head = Math.exp(-((along - .925) ** 2) / .008);
       const taper = .87 + .13 * Math.sin(Math.min(along / .8, 1) * Math.PI * .5);
       const cap = Math.max(0, (along - .84) / .16);
@@ -224,13 +221,32 @@ window.createGardenEel = function createGardenEel(THREE, size) {
       const depth = radius * (1 - head * .13);
       const nose = head * .49 * widthScale;
 
-      // Each ring can sway as far as its own width allows.
-      const room = Math.max(0, sideLimit - radius);
-      const x = THREE.MathUtils.clamp(lateralBend * along ** 4, -room, room);
-      // Bend consecutive segments at the same length through the depth plane.
-      center.set(x, centerY, centerZ);
-      tangent.set(0, Math.cos(angle), Math.sin(angle));
-      front.set(0, -tangent.z, tangent.y);
+      let sideways = 0;
+      if (ring) {
+        unboundedX += Math.sin((previousLateralAngle + lateralAngle) / 2) * step * .48;
+        // Ease the bend as each ring approaches the edge, without changing the camera scale.
+        const room = Math.max(0, sideLimit - radius - .06);
+        const wantedX = room > 0 ? room * Math.tanh(unboundedX / room) : 0;
+        const shift = THREE.MathUtils.clamp(wantedX - centerX, -step * .86, step * .86);
+        const nextX = THREE.MathUtils.clamp(centerX + shift, -room, room);
+        sideways = (nextX - centerX) / step;
+        centerX = nextX;
+
+        const segmentDepthAngle = (previousDepthAngle + depthAngle) / 2;
+        const depthPlaneStep = step * Math.sqrt(1 - sideways * sideways);
+        centerY += Math.cos(segmentDepthAngle) * depthPlaneStep;
+        centerZ += Math.sin(segmentDepthAngle) * depthPlaneStep;
+      }
+      previousLateralAngle = lateralAngle;
+      previousDepthAngle = depthAngle;
+
+      const up = Math.cos(depthAngle);
+      const forward = Math.sin(depthAngle);
+      const depthPlane = Math.sqrt(1 - sideways * sideways);
+      center.set(centerX, centerY, centerZ);
+      tangent.set(sideways, depthPlane * up, depthPlane * forward);
+      across.set(depthPlane, -sideways * up, -sideways * forward);
+      front.set(0, -forward, up);
 
       for (let side = 0; side <= sides; side++) {
         const x = sines[side] * radius;

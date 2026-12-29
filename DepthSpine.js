@@ -1,6 +1,6 @@
 'use strict';
 
-window.gardenEelDepthAngle = function gardenEelDepthAngle(along, lower, middle, tip) {
+window.gardenEelBendAngle = function gardenEelBendAngle(along, lower, middle, tip) {
   function smoothStep(start, end) {
     const progress = Math.max(0, Math.min(1, (along - start) / (end - start)));
     return progress * progress * (3 - 2 * progress);

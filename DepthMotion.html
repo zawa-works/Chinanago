@@ -44,7 +44,7 @@
     @media (max-width: 700px) { .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 370px) { figcaption { min-height: 84px; padding: 10px 9px 0; } .phases { gap: 8px; } }
   </style>
-  <script src="DepthSpine.js?v=mid-body" defer></script>
+  <script src="DepthSpine.js?v=both-axes" defer></script>
 </head>
 <body>
   <main>
@@ -75,7 +75,7 @@
       </figure>
     </div>
     <p class="legend"><span><i class="fixed"></i>固定した根元</span><span><i class="center"></i>胴の真ん中</span><span>線は胴の中心</span></p>
-    <a href="./?v=mid-body">チンアナゴを開く</a>
+    <a href="./?v=both-axes">チンアナゴを開く</a>
   </main>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
@@ -92,7 +92,7 @@
         const points = [[x, y]];
 
         for (let i = 1; i <= segments; i++) {
-          const angle = window.gardenEelDepthAngle(i / segments, ...joints);
+          const angle = window.gardenEelBendAngle(i / segments, ...joints);
           const segmentAngle = (previousAngle + angle) / 2;
           x += Math.sin(segmentAngle) * step;
           y -= Math.cos(segmentAngle) * step;
