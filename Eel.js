@@ -194,6 +194,7 @@ window.createGardenEel = function createGardenEel(THREE, size) {
   const cosines = Array.from({ length: stride }, (_, side) => Math.cos((side / sides - .5) * tau));
   const sines = Array.from({ length: stride }, (_, side) => Math.sin((side / sides - .5) * tau));
   const eyeRing = Math.round(rings * .921);
+  const depthAngle = window.gardenEelDepthAngle;
 
   function pose(lateralBend, [lowerBend, middleBend, tipBend], sideLimit) {
     // One scene unit represents one centimeter.
@@ -202,9 +203,20 @@ window.createGardenEel = function createGardenEel(THREE, size) {
     const widthScale = diameter / 5;
     const lengthScale = length / 15;
     const eyeScale = Math.min(widthScale, lengthScale * 1.2);
+    const step = length / rings;
+    let previousAngle = 0;
+    let centerY = 0;
+    let centerZ = 0;
     across.set(1, 0, 0);
     for (let ring = 0; ring <= rings; ring++) {
       const along = ring / rings;
+      const angle = depthAngle(along, lowerBend, middleBend, tipBend);
+      if (ring) {
+        const segmentAngle = (previousAngle + angle) / 2;
+        centerY += Math.cos(segmentAngle) * step;
+        centerZ += Math.sin(segmentAngle) * step;
+      }
+      previousAngle = angle;
       const head = Math.exp(-((along - .925) ** 2) / .008);
       const taper = .87 + .13 * Math.sin(Math.min(along / .8, 1) * Math.PI * .5);
       const cap = Math.max(0, (along - .84) / .16);
@@ -215,14 +227,9 @@ window.createGardenEel = function createGardenEel(THREE, size) {
       // Each ring can sway as far as its own width allows.
       const room = Math.max(0, sideLimit - radius);
       const x = THREE.MathUtils.clamp(lateralBend * along ** 4, -room, room);
-      const remaining = 1 - along;
-      const curve = lowerBend * remaining ** 2 + 2 * middleBend * along * remaining + tipBend * along ** 2;
-      const curveSlope = 2 * ((middleBend - lowerBend) * remaining + (tipBend - middleBend) * along);
-      // Both the displacement and its slope are zero at the fixed root.
-      const depthFlex = along ** 2;
-      center.set(x, length * along, depthFlex * curve);
-      // Pitch the face through the bend so the depth motion reads in the orthographic view.
-      tangent.set(0, length, 2 * along * curve + depthFlex * curveSlope).normalize();
+      // Bend consecutive segments at the same length through the depth plane.
+      center.set(x, centerY, centerZ);
+      tangent.set(0, Math.cos(angle), Math.sin(angle));
       front.set(0, -tangent.z, tangent.y);
 
       for (let side = 0; side <= sides; side++) {

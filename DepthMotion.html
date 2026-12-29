@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09222c">
+  <title>チンアナゴの前後のしなり</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #09222c;
+      color: #e9f5ee;
+      font-family: system-ui, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 28% 0%, #16424a 0%, transparent 66%);
+    }
+    main { max-width: 1040px; margin: auto; padding: clamp(24px, 5vw, 62px) 16px 40px; }
+    header { margin-bottom: 22px; }
+    h1 { font-size: clamp(24px, 4.8vw, 38px); line-height: 1.22; margin: 0 0 12px; }
+    p { margin: 0; line-height: 1.6; }
+    header p, .axis, figcaption span, .legend { color: #bad5cf; }
+    .phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    figure { margin: 0; min-width: 0; overflow: hidden; border: 1px solid #51807966; border-radius: 16px; background: #0a2530; }
+    figcaption { display: grid; align-content: start; gap: 5px; min-height: 68px; padding: 13px 13px 0; }
+    figcaption strong { font-size: 16px; }
+    figcaption span { font-size: 13px; line-height: 1.5; }
+    svg { display: block; width: 100%; height: auto; }
+    .axis { display: flex; justify-content: space-between; padding: 0 12px 11px; font-size: 12px; }
+    .guide { stroke: #6ba39d; stroke-width: 1; stroke-dasharray: 3 5; opacity: .65; }
+    .bed { fill: #061b24; }
+    .spine, .middle { fill: none; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+    .spine { stroke: #d5e8d5; }
+    .middle { stroke: #62d6ce; }
+    .root { fill: #ffd082; stroke: #0a2530; stroke-width: 2; }
+    .tip { fill: #e9f5ee; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 19px; margin-top: 15px; font-size: 13px; }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend i { width: 10px; height: 10px; border-radius: 50%; }
+    .legend .fixed { background: #ffd082; }
+    .legend .center { background: #62d6ce; }
+    a { display: inline-block; margin-top: 20px; color: #9ce6db; text-underline-offset: 4px; }
+    @media (max-width: 700px) { .phases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 370px) { figcaption { min-height: 84px; padding: 10px 9px 0; } .phases { gap: 8px; } }
+  </style>
+  <script src="DepthSpine.js?v=mid-body" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>チンアナゴの前後のしなり</h1>
+      <p>横から見た図です。根元を軸に胴の真ん中が大きく曲がり、頭が少し遅れてついてきます。</p>
+    </header>
+    <div class="phases">
+      <figure data-pose="0,0,0">
+        <figcaption><strong>静止</strong><span>真上に伸びた状態。</span></figcaption>
+        <svg viewBox="0 0 224 193" role="img" aria-label="根元から垂直に伸びたチンアナゴ"></svg>
+        <div class="axis"><span>← 奥</span><span>手前 →</span></div>
+      </figure>
+      <figure data-pose="1.29,1.23,1.05">
+        <figcaption><strong>手前へしなる</strong><span>胴の真ん中から大きく曲がる。</span></figcaption>
+        <svg viewBox="0 0 224 193" role="img" aria-label="胴の中ほどが手前へ曲がったチンアナゴ"></svg>
+        <div class="axis"><span>← 奥</span><span>手前 →</span></div>
+      </figure>
+      <figure data-pose="-.93,.14,1.24">
+        <figcaption><strong>奥へ切り返す</strong><span>胴は奥を向き、先端はまだ手前を向く。</span></figcaption>
+        <svg viewBox="0 0 224 193" role="img" aria-label="胴は奥に曲がり、頭が手前を向いたままのチンアナゴ"></svg>
+        <div class="axis"><span>← 奥</span><span>手前 →</span></div>
+      </figure>
+      <figure data-pose="-1.29,-1.23,-1.05">
+        <figcaption><strong>奥へしなる</strong><span>頭が追いつき、胴と一緒に奥を向く。</span></figcaption>
+        <svg viewBox="0 0 224 193" role="img" aria-label="胴と頭が奥へ曲がったチンアナゴ"></svg>
+        <div class="axis"><span>← 奥</span><span>手前 →</span></div>
+      </figure>
+    </div>
+    <p class="legend"><span><i class="fixed"></i>固定した根元</span><span><i class="center"></i>胴の真ん中</span><span>線は胴の中心</span></p>
+    <a href="./?v=mid-body">チンアナゴを開く</a>
+  </main>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const segments = 80;
+      const rootX = 112;
+      const rootY = 175;
+      const step = 144 / segments;
+
+      for (const figure of document.querySelectorAll('[data-pose]')) {
+        const joints = figure.dataset.pose.split(',').map(Number);
+        let x = rootX;
+        let y = rootY;
+        let previousAngle = 0;
+        const points = [[x, y]];
+
+        for (let i = 1; i <= segments; i++) {
+          const angle = window.gardenEelDepthAngle(i / segments, ...joints);
+          const segmentAngle = (previousAngle + angle) / 2;
+          x += Math.sin(segmentAngle) * step;
+          y -= Math.cos(segmentAngle) * step;
+          previousAngle = angle;
+          points.push([x, y]);
+        }
+
+        const coords = (section) => section.map((point) => point.map((value) => value.toFixed(2)).join(',')).join(' ');
+        const svg = figure.querySelector('svg');
+        svg.innerHTML = `
+          <rect class="bed" x="12" y="${rootY}" width="200" height="11" rx="4"/>
+          <line class="guide" x1="${rootX}" y1="26" x2="${rootX}" y2="${rootY}"/>
+          <polyline class="spine" points="${coords(points)}"/>
+          <polyline class="middle" points="${coords(points.slice(26, 51))}"/>
+          <circle class="tip" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="5"/>
+          <circle class="root" cx="${rootX}" cy="${rootY}" r="5.7"/>`;
+      }
+    });
+  </script>
+</body>
+</html>

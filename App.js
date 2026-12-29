@@ -308,8 +308,8 @@
     const lateralTarget = -Math.sign(sideways) * Math.min(2.65, lateralStrength * .44);
     springToward(lateralMotion, lateralTarget, dt, 125, 13);
 
-    const depthStrength = Math.max(0, Math.abs(forward) - .32);
-    let depthTarget = Math.sign(forward) * Math.min(5.4, depthStrength * .9);
+    const depthStrength = Math.max(0, Math.abs(forward) - .25);
+    let depthTarget = Math.sign(forward) * Math.min(1.35, depthStrength * .30);
     // Let the bend travel from the lower body to the tip as each joint follows the previous one.
     for (const joint of depthJoints) {
       springToward(joint, depthTarget, dt, 200, 15);
