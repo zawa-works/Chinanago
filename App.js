@@ -7,6 +7,7 @@
   const deviceSetup = document.querySelector('#deviceSetup');
   const startAppButton = document.querySelector('#startApp');
   const controls = document.querySelector('#controls');
+  const saveImageButton = document.querySelector('#saveImage');
   const fullscreenButton = document.querySelector('#fullscreen');
   const settingsButton = document.querySelector('#settingsButton');
   const settings = document.querySelector('#settings');
@@ -285,6 +286,13 @@
     return true;
   }
 
+  function renderScene() {
+    time.value = elapsed;
+    eel.pose();
+    seaweed.pose(elapsed);
+    renderer.render(scene, camera);
+  }
+
   function render(timestamp) {
     request = 0;
     if (!started || contextLost || document.hidden) return;
@@ -295,10 +303,7 @@
 
     if (timestamp - previousRender >= interval) {
       if (needsResize && !resize()) return;
-      time.value = elapsed;
-      eel.pose();
-      seaweed.pose(elapsed);
-      renderer.render(scene, camera);
+      renderScene();
       previousRender = timestamp;
     } else if (reducedMotion.matches) {
       schedule();
@@ -337,6 +342,70 @@
     lengthValue.value = formatCentimeters(size.length);
     schedule();
   }
+
+  function showSaveError() {
+    status.textContent = '画像を保存できませんでした。もう一度お試しください。';
+    status.hidden = false;
+  }
+
+  saveImageButton.addEventListener('click', () => {
+    if (!started || contextLost) return;
+    status.hidden = true;
+    if (needsResize && !resize()) {
+      showSaveError();
+      return;
+    }
+
+    const image = document.createElement('canvas');
+    image.width = canvas.width;
+    image.height = canvas.height;
+    const context = image.getContext('2d');
+    if (!context) {
+      showSaveError();
+      return;
+    }
+
+    const scale = image.width / canvas.clientWidth;
+    const label = `長さ ${formatCentimeters(size.length)}　太さ ${formatCentimeters(size.diameter)}`;
+    try {
+      // Copy in the same frame, before the browser clears the WebGL drawing buffer.
+      renderScene();
+      context.drawImage(canvas, 0, 0);
+      context.font = `600 ${15 * scale}px system-ui, sans-serif`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+
+      const margin = 14 * scale;
+      const padding = 14 * scale;
+      const badgeHeight = 38 * scale;
+      const badgeWidth = Math.min(context.measureText(label).width + 2 * padding, image.width - 2 * margin);
+      const left = (image.width - badgeWidth) / 2;
+      const top = image.height - margin - badgeHeight;
+      context.fillStyle = '#0a202bf5';
+      context.beginPath();
+      context.roundRect(left, top, badgeWidth, badgeHeight, 12 * scale);
+      context.fill();
+      context.fillStyle = '#ebf8f2';
+      context.fillText(label, image.width / 2, top + badgeHeight / 2, badgeWidth - 2 * padding);
+
+      image.toBlob((blob) => {
+        if (!blob) {
+          showSaveError();
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const download = document.createElement('a');
+        download.href = url;
+        download.download = 'Chinanago.png';
+        controls.append(download);
+        download.click();
+        download.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }, 'image/png');
+    } catch {
+      showSaveError();
+    }
+  });
 
   settingsButton.addEventListener('click', () => showSettings(settings.hidden));
   phoneSearch.addEventListener('input', () => {
