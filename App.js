@@ -259,10 +259,9 @@
   let contextLost = false;
   let lastMotionAt = -Infinity;
   let motionAngle = null;
-  let gravityBaseline = null;
-  let sidewaysAcceleration = 0;
-  let bend = 0;
-  let bendVelocity = 0;
+  const lateralMotion = { gravity: null, acceleration: 0, bend: 0, velocity: 0 };
+  const depthMotion = { gravity: null, acceleration: 0, bend: 0, velocity: 0 };
+  const motionAxes = [lateralMotion, depthMotion];
   const renderSize = new THREE.Vector2();
 
   function screenHorizontal(vector, angle) {
@@ -276,31 +275,41 @@
     const angle = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
     const now = performance.now();
     const sampleGap = now - lastMotionAt;
-    if (angle !== motionAngle || sampleGap > 250) gravityBaseline = null;
+    if (angle !== motionAngle || sampleGap > 250) {
+      for (const axis of motionAxes) axis.gravity = null;
+    }
     motionAngle = angle;
 
-    const linear = screenHorizontal(event.acceleration, angle);
-    const total = screenHorizontal(event.accelerationIncludingGravity, angle);
-    if (linear === null && total === null) return;
-    if (total !== null) {
-      // Some browsers only report the reading with gravity. Follow its slow drift.
-      const follow = 1 - Math.exp(-sampleGap / 450);
-      gravityBaseline = gravityBaseline === null ? total : gravityBaseline + (total - gravityBaseline) * follow;
-    }
-    sidewaysAcceleration = linear ?? total - gravityBaseline;
+    const { acceleration, accelerationIncludingGravity } = event;
+    const follow = 1 - Math.exp(-sampleGap / 450);
+    readMotionAxis(lateralMotion, screenHorizontal(acceleration, angle), screenHorizontal(accelerationIncludingGravity, angle), follow);
+    // The Z axis is perpendicular to the screen in portrait and landscape.
+    readMotionAxis(depthMotion, acceleration?.z, accelerationIncludingGravity?.z, follow);
     lastMotionAt = now;
+  }
+
+  function readMotionAxis(axis, linear, total, follow) {
+    // Some browsers only report acceleration with gravity. Follow its slow drift.
+    if (Number.isFinite(total)) {
+      axis.gravity = axis.gravity === null ? total : axis.gravity + (total - axis.gravity) * follow;
+    }
+    const corrected = Number.isFinite(total) ? total - axis.gravity : 0;
+    axis.acceleration = Number.isFinite(linear) ? linear : corrected;
   }
 
   function updateBend(timestamp) {
     const dt = Math.min((timestamp - previousRender) / 1000, .04);
-    const acceleration = timestamp - lastMotionAt < 120 ? sidewaysAcceleration : 0;
-    const strength = Math.max(0, Math.abs(acceleration) - .35);
-    const target = Math.sign(acceleration) * Math.min(1.4, strength * .26);
-    bendVelocity += ((target - bend) * 115 - bendVelocity * 15) * dt;
-    bend += bendVelocity * dt;
-    if (target === 0 && Math.abs(bend) + Math.abs(bendVelocity) < .004) {
-      bend = 0;
-      bendVelocity = 0;
+    const freshSample = timestamp - lastMotionAt < 120;
+    for (const axis of motionAxes) {
+      const acceleration = freshSample ? axis.acceleration : 0;
+      const strength = Math.max(0, Math.abs(acceleration) - .32);
+      const target = -Math.sign(acceleration) * Math.min(2.65, strength * .44);
+      axis.velocity += ((target - axis.bend) * 125 - axis.velocity * 13) * dt;
+      axis.bend += axis.velocity * dt;
+      if (target === 0 && Math.abs(axis.bend) + Math.abs(axis.velocity) < .004) {
+        axis.bend = 0;
+        axis.velocity = 0;
+      }
     }
   }
 
@@ -354,10 +363,8 @@
 
   function renderScene() {
     time.value = elapsed;
-    const sideClearance = Math.min(-camera.left, camera.right) - size.diameter / 2;
-    // The widest rings move by about half the displacement at the tip.
-    const bendLimit = Math.max(0, sideClearance) * 1.75;
-    eel.pose(THREE.MathUtils.clamp(bend, -bendLimit, bendLimit));
+    const sideLimit = Math.min(-camera.left, camera.right);
+    eel.pose(lateralMotion.bend, depthMotion.bend, sideLimit);
     seaweed.pose(elapsed);
     renderer.render(scene, camera);
   }
@@ -392,10 +399,12 @@
     request = 0;
     previousTick = null;
     lastMotionAt = -Infinity;
-    gravityBaseline = null;
-    sidewaysAcceleration = 0;
-    bend = 0;
-    bendVelocity = 0;
+    for (const axis of motionAxes) {
+      axis.gravity = null;
+      axis.acceleration = 0;
+      axis.bend = 0;
+      axis.velocity = 0;
+    }
   }
 
   function queueResize() {

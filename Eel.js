@@ -195,27 +195,31 @@ window.createGardenEel = function createGardenEel(THREE, size) {
   const sines = Array.from({ length: stride }, (_, side) => Math.sin((side / sides - .5) * tau));
   const eyeRing = Math.round(rings * .921);
 
-  function pose(bend = 0) {
+  function pose(lateralBend, depthBend, sideLimit) {
     // One scene unit represents one centimeter.
     const { length, diameter } = size;
     const bodyRadius = diameter / 2;
     const widthScale = diameter / 5;
     const lengthScale = length / 15;
     const eyeScale = Math.min(widthScale, lengthScale * 1.2);
-    tangent.set(0, 1, 0);
     across.set(1, 0, 0);
     for (let ring = 0; ring <= rings; ring++) {
       const along = ring / rings;
-      // Keep each ring at its original height, with zero displacement at the base.
-      center.set(bend * along ** 4, length * along, 0);
-      front.set(0, 0, 1);
-
       const head = Math.exp(-((along - .925) ** 2) / .008);
       const taper = .87 + .13 * Math.sin(Math.min(along / .8, 1) * Math.PI * .5);
       const cap = Math.max(0, (along - .84) / .16);
       const radius = Math.max(.001, bodyRadius * taper * Math.sqrt(Math.max(0, 1 - cap * cap)));
       const depth = radius * (1 - head * .13);
       const nose = head * .49 * widthScale;
+
+      // Each ring can sway as far as its own width allows.
+      const flex = along ** 4;
+      const room = Math.max(0, sideLimit - radius);
+      const x = THREE.MathUtils.clamp(lateralBend * flex, -room, room);
+      center.set(x, length * along, depthBend * flex);
+      // Pitch the face through the bend so the depth motion reads in the orthographic view.
+      tangent.set(0, length, 4 * depthBend * along ** 3).normalize();
+      front.set(0, -tangent.z, tangent.y);
 
       for (let side = 0; side <= sides; side++) {
         const x = sines[side] * radius;
