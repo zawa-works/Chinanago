@@ -260,8 +260,10 @@
   let lastMotionAt = -Infinity;
   let motionAngle = null;
   const lateralMotion = { gravity: null, acceleration: 0, bend: 0, velocity: 0 };
-  const depthMotion = { gravity: null, acceleration: 0, bend: 0, velocity: 0 };
+  const depthMotion = { gravity: null, acceleration: 0 };
   const motionAxes = [lateralMotion, depthMotion];
+  const depthJoints = Array.from({ length: 3 }, () => ({ bend: 0, velocity: 0 }));
+  const bendJoints = [lateralMotion, ...depthJoints];
   const renderSize = new THREE.Vector2();
 
   function screenHorizontal(vector, angle) {
@@ -300,16 +302,27 @@
   function updateBend(timestamp) {
     const dt = Math.min((timestamp - previousRender) / 1000, .04);
     const freshSample = timestamp - lastMotionAt < 120;
-    for (const axis of motionAxes) {
-      const acceleration = freshSample ? axis.acceleration : 0;
-      const strength = Math.max(0, Math.abs(acceleration) - .32);
-      const target = -Math.sign(acceleration) * Math.min(2.65, strength * .44);
-      axis.velocity += ((target - axis.bend) * 125 - axis.velocity * 13) * dt;
-      axis.bend += axis.velocity * dt;
-      if (target === 0 && Math.abs(axis.bend) + Math.abs(axis.velocity) < .004) {
-        axis.bend = 0;
-        axis.velocity = 0;
-      }
+    const sideways = freshSample ? lateralMotion.acceleration : 0;
+    const forward = freshSample ? depthMotion.acceleration : 0;
+    const lateralStrength = Math.max(0, Math.abs(sideways) - .32);
+    const lateralTarget = -Math.sign(sideways) * Math.min(2.65, lateralStrength * .44);
+    springToward(lateralMotion, lateralTarget, dt, 125, 13);
+
+    const depthStrength = Math.max(0, Math.abs(forward) - .32);
+    let depthTarget = Math.sign(forward) * Math.min(5.4, depthStrength * .9);
+    // Let the bend travel from the lower body to the tip as each joint follows the previous one.
+    for (const joint of depthJoints) {
+      springToward(joint, depthTarget, dt, 200, 15);
+      depthTarget = joint.bend;
+    }
+  }
+
+  function springToward(joint, target, dt, stiffness, damping) {
+    joint.velocity += ((target - joint.bend) * stiffness - joint.velocity * damping) * dt;
+    joint.bend += joint.velocity * dt;
+    if (target === 0 && Math.abs(joint.bend) + Math.abs(joint.velocity) < .004) {
+      joint.bend = 0;
+      joint.velocity = 0;
     }
   }
 
@@ -364,7 +377,7 @@
   function renderScene() {
     time.value = elapsed;
     const sideLimit = Math.min(-camera.left, camera.right);
-    eel.pose(lateralMotion.bend, depthMotion.bend, sideLimit);
+    eel.pose(lateralMotion.bend, depthJoints.map((joint) => joint.bend), sideLimit);
     seaweed.pose(elapsed);
     renderer.render(scene, camera);
   }
@@ -402,8 +415,10 @@
     for (const axis of motionAxes) {
       axis.gravity = null;
       axis.acceleration = 0;
-      axis.bend = 0;
-      axis.velocity = 0;
+    }
+    for (const joint of bendJoints) {
+      joint.bend = 0;
+      joint.velocity = 0;
     }
   }
 
